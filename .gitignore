@@ -1,0 +1,43 @@
+# ── Secrets & credentials ──────────────────────────────────────────────────────
+.env
+.env.local
+backend/.env
+
+# Google OAuth credentials and tokens
+data/*.json
+backend/data/*.json
+data/client_secret_*.json
+
+# ── Personal data & runtime artifacts ─────────────────────────────────────────
+# Candidate profile, resume, cover letters, screenshots, DB — never commit these
+data/*.pdf
+data/*.docx
+data/*.db
+backend/data/*.pdf
+backend/data/*.docx
+backend/data/*.db
+backend/data/cover_letters/
+backend/data/screenshots/
+
+# ── Python ─────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+backend/.venv/
+*.egg-info/
+
+# ── Node / Next.js ─────────────────────────────────────────────────────────────
+frontend/node_modules/
+frontend/.next/
+
+# ── IDE ────────────────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.iml
+
+# ── Claude Code ────────────────────────────────────────────────────────────────
+.claude/
+
+# ── macOS ──────────────────────────────────────────────────────────────────────
+.DS_Store
