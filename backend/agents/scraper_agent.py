@@ -60,7 +60,8 @@ If pw_get_page_text returns fewer than 100 characters or an error:
 
 class JobScraperAgent(BaseAgent):
     def __init__(self, page):
-        super().__init__(SYSTEM_PROMPT)
+        # Haiku is sufficient for structured extraction — navigate, read text, return fields.
+        super().__init__(SYSTEM_PROMPT, model="claude-haiku-4-5-20251001")
 
         for tool_def in browser_tools.TOOL_DEFS:
             name = tool_def["name"]

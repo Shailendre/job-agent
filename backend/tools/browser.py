@@ -191,7 +191,7 @@ async def pw_get_page_text(page: Page) -> dict:
     """
     try:
         text = await page.inner_text("body", timeout=8000)
-        return {"text": text[:12000]}   # cap at 12k chars to stay within token budget
+        return {"text": text[:6000]}
     except Exception as e:
         return {"error": str(e)}
 
