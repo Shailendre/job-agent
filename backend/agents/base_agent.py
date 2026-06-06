@@ -60,9 +60,8 @@ def _serialize_response(content) -> list:
     return out
 
 MAX_ITERATIONS = 60
-# Sonnet: higher RPM/TPM limits and better instruction following → fewer correction
-# loops → fewer total API calls despite higher per-call cost.
-# Haiku is overridden for text-only tasks (cover letter generation) in filesystem.py.
+# Default model for agentic tool-use loops. Subclasses can override via the
+# model= constructor parameter (e.g. JobScraperAgent uses Haiku for extraction).
 MODEL = "claude-sonnet-4-6"
 INTER_CALL_DELAY = 0.3   # seconds between consecutive API calls
 MAX_RETRIES = 6           # max retry attempts on 429
@@ -123,9 +122,10 @@ def _summarise_result(name: str, content: list) -> str:
 
 
 class BaseAgent:
-    def __init__(self, system_prompt: str):
+    def __init__(self, system_prompt: str, model: str = MODEL):
         self._client = Anthropic()
         self._system = system_prompt
+        self._model = model
         self._tool_defs: list[dict] = []
         self._executors: dict[str, Callable] = {}
         self._stop_requested = False
@@ -249,13 +249,26 @@ class BaseAgent:
         agent = self.__class__.__name__
         iteration = getattr(self, "_current_iteration", "?")
 
+        # Wrap system prompt and last tool def with cache_control so repeated
+        # calls within the same agent run get cache hits on the static content.
+        cached_system = [
+            {"type": "text", "text": self._system, "cache_control": {"type": "ephemeral"}}
+        ]
+        if self._tool_defs:
+            cached_tools = [
+                *self._tool_defs[:-1],
+                {**self._tool_defs[-1], "cache_control": {"type": "ephemeral"}},
+            ]
+        else:
+            cached_tools = self._tool_defs
+
         lf_gen = None
         if lf_span is not None:
             try:
                 lf_gen = lf_span.start_observation(
                     name=f"claude-iter{iteration}",
                     as_type="generation",
-                    model=MODEL,
+                    model=self._model,
                     model_parameters={"max_tokens": 8192},
                     input=_sanitize_messages(messages),
                 )
@@ -265,10 +278,10 @@ class BaseAgent:
         for attempt in range(MAX_RETRIES):
             try:
                 response = self._client.messages.create(
-                    model=MODEL,
+                    model=self._model,
                     max_tokens=8192,
-                    system=self._system,
-                    tools=self._tool_defs,
+                    system=cached_system,
+                    tools=cached_tools,
                     messages=messages,
                 )
                 if lf_gen is not None:
